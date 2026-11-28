@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jmahler.github.io/solitaire/sitemap.xml
