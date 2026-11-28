@@ -7,12 +7,16 @@ solitaire - Web based solitaire games.
 USAGE
 -----
 
-From the root directory of this repo start a
-web server to host the site.
+If this repo is pushed to Github and has github pages
+enabled it can be accessed directly.
+
+[jmahler.github.io/solitaire](https://jmahler.github.io/solitaire/)
+
+It can also be accessed locally by launching a web
+server from the root directory of this repo and using
+a web browser to access it.
 
     solitaire$ python3 -m http.server 8000
-
-Then navigate to the site and enjoy!
 
 AUTHOR
 ------
