@@ -4,6 +4,8 @@ NAME
 
 solitaire - Web based solitaire games.
 
+![Solitaire game](assets/20261128-screenshot.png)
+
 USAGE
 -----
 
