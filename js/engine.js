@@ -79,10 +79,10 @@ export class GameEngine {
 
         for (const toPile of piles) {
           if (fromPile.id === toPile.id || toPile.type === 'stock') continue;
-          if (!this.variant.canDrop(movingCards, toPile, this.state)) continue;
+          if (!this.variant.canDrop(movingCards, toPile, this.state, this.config)) continue;
 
           let score = 0;
-          if (toPile.type === 'foundation') {
+          if (toPile.type === 'foundation' || toPile.type === 'waste') {
             score = 100;
           } else if (toPile.type === 'tableau' && toPile.cards.length > 0) {
             score = 60;
@@ -111,11 +111,16 @@ export class GameEngine {
     // Add Stock click as a candidate if available
     const stock = this.state.piles.stock;
     if (stock && this.variant.onStockClick) {
+      const canRedeal =
+        this.variant.id === 'klondike' &&
+        stock.cards.length === 0 &&
+        (this.state.piles.waste?.cards.length || 0) > 0;
+
       const canClickStock =
         (stock.cards.length > 0 &&
           (this.variant.id !== 'spider' ||
             !this.state.layout.tableau.some(id => this.state.piles[id].cards.length === 0))) ||
-        (stock.cards.length === 0 && (this.state.piles.waste?.cards.length || 0) > 0);
+        canRedeal;
 
       if (canClickStock) {
         candidates.push({ fromPileId: 'stock', cardIndex: -1, toPileId: null, score: 20 });
@@ -144,7 +149,7 @@ export class GameEngine {
 
     if (!this.variant.canPickUp(fromPile, cardIndex, this.state)) return null;
     const movingCards = fromPile.cards.slice(cardIndex);
-    if (!this.variant.canDrop(movingCards, toPile, this.state)) return null;
+    if (!this.variant.canDrop(movingCards, toPile, this.state, this.config)) return null;
 
     this.saveSnapshot();
     fromPile.cards.splice(cardIndex);
@@ -178,10 +183,13 @@ export class GameEngine {
   autoMoveToFoundation(fromPileId, cardIndex) {
     const fromPile = this.state.piles[fromPileId];
     if (!fromPile || cardIndex !== fromPile.cards.length - 1) return null;
-    const foundationIds = Object.keys(this.state.piles).filter(
-      id => this.state.piles[id].type === 'foundation'
-    );
-    for (const targetId of foundationIds) {
+
+    const targetIds = Object.keys(this.state.piles).filter(id => {
+      const type = this.state.piles[id].type;
+      return type === 'foundation' || (type === 'waste' && fromPile.type === 'tableau');
+    });
+
+    for (const targetId of targetIds) {
       const moved = this.moveCards(fromPileId, cardIndex, targetId);
       if (moved) return moved;
     }

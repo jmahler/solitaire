@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solitaire-v12';
+const CACHE_NAME = 'solitaire-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/games/spider.js',
   './js/games/easthaven.js'
   './js/games/eightoff.js'
+  './js/games/golf.js'
 ];
 
 // Install: pre-cache app shell and activate immediately
