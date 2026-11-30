@@ -77,8 +77,14 @@ export class GameEngine {
         if (!this.variant.canPickUp(fromPile, i, this.state)) continue;
         const movingCards = fromPile.cards.slice(i);
 
+        let seenEmptyCell = false;
+        let seenEmptyTableau = false;
+
         for (const toPile of piles) {
           if (fromPile.id === toPile.id || toPile.type === 'stock') continue;
+          if (fromPile.type === 'cell' && toPile.type === 'cell') continue;
+          if (toPile.type === 'cell' && seenEmptyCell) continue;
+          if (toPile.type === 'tableau' && toPile.cards.length === 0 && seenEmptyTableau) continue;
           if (
             this.variant.id === 'pyramid' &&
             toPile.type !== 'foundation' &&
@@ -88,6 +94,9 @@ export class GameEngine {
           }
           if (!this.variant.canDrop(movingCards, toPile, this.state, this.config)) continue;
 
+          if (toPile.type === 'cell') seenEmptyCell = true;
+          if (toPile.type === 'tableau' && toPile.cards.length === 0) seenEmptyTableau = true;
+
           let score = 0;
           if (
             toPile.type === 'foundation' ||
@@ -96,9 +105,22 @@ export class GameEngine {
           ) {
             score = 100;
           } else if (toPile.type === 'tableau' && toPile.cards.length > 0) {
-            score = 60;
-            if (fromPile.type === 'cell') score += 15;
-            if (i === 0) score += 15;
+            const cardBelow = i > 0 ? fromPile.cards[i - 1] : null;
+            const uncoversFaceDown = cardBelow && !cardBelow.faceUp;
+            const freesColumn = i === 0 && fromPile.type === 'tableau';
+            const fromCellOrWaste = fromPile.type === 'cell' || fromPile.type === 'waste';
+
+            if (uncoversFaceDown || freesColumn || fromCellOrWaste) {
+              score = 60;
+              if (fromPile.type === 'cell') score += 15;
+              if (i === 0) score += 15;
+            } else if (cardBelow && cardBelow.value === toPile.cards[toPile.cards.length - 1].value) {
+              // Lateral move onto an identical rank (e.g., 3♣ off 4♥ onto 4♦)
+              score = -30;
+            } else {
+              // Exposes a different face-up card underneath (may unlock a foundation or chain)
+              score = 15;
+            }
           } else if (toPile.type === 'tableau' && toPile.cards.length === 0) {
             score = i === 0 && fromPile.type === 'tableau' ? -50 : 25;
           } else if (toPile.type === 'cell') {
