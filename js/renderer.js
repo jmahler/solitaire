@@ -29,6 +29,27 @@ export function renderBoard(boardEl, engine, selection, movedCardIds = [], hintT
     topRow.appendChild(renderPile(state.piles[pileId], engine, selection, movedSet, hintTargetPileId));
   }
 
+  if (state.layout.pyramid) {
+    const pyramidEl = document.createElement('div');
+    pyramidEl.className = 'pyramid-board';
+
+    for (const pileId of state.layout.pyramid) {
+      const pile = state.piles[pileId];
+      const pileEl = renderPile(pile, engine, selection, movedSet, hintTargetPileId);
+      const rowWidthOffset = pile.col - pile.row / 2;
+      pileEl.style.left = `calc(50% + ${rowWidthOffset} * (var(--card-width) + 10px) - (var(--card-width) / 2))`;
+      pileEl.style.top = `calc(${pile.row} * (var(--card-height) * 0.48))`;
+      pileEl.style.zIndex = pile.row + 1;
+      if (pile.cards.length === 0) {
+        pileEl.style.visibility = 'hidden';
+      }
+      pyramidEl.appendChild(pileEl);
+    }
+
+    boardEl.append(topRow, pyramidEl);
+    return;
+  }
+
   const tableauRow = document.createElement('div');
   tableauRow.className = 'tableau-row';
   tableauRow.style.gridTemplateColumns = `repeat(${state.layout.tableau.length}, var(--card-width))`;

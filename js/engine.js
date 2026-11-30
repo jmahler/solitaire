@@ -79,10 +79,21 @@ export class GameEngine {
 
         for (const toPile of piles) {
           if (fromPile.id === toPile.id || toPile.type === 'stock') continue;
+          if (
+            this.variant.id === 'pyramid' &&
+            toPile.type !== 'foundation' &&
+            fromPile.id > toPile.id
+          ) {
+            continue;
+          }
           if (!this.variant.canDrop(movingCards, toPile, this.state, this.config)) continue;
 
           let score = 0;
-          if (toPile.type === 'foundation' || toPile.type === 'waste') {
+          if (
+            toPile.type === 'foundation' ||
+            toPile.type === 'waste' ||
+            toPile.type === 'pyramid'
+          ) {
             score = 100;
           } else if (toPile.type === 'tableau' && toPile.cards.length > 0) {
             score = 60;
@@ -112,9 +123,11 @@ export class GameEngine {
     const stock = this.state.piles.stock;
     if (stock && this.variant.onStockClick) {
       const canRedeal =
-        this.variant.id === 'klondike' &&
         stock.cards.length === 0 &&
-        (this.state.piles.waste?.cards.length || 0) > 0;
+        (this.state.piles.waste?.cards.length || 0) > 0 &&
+        (this.variant.id === 'klondike' ||
+          (this.variant.id === 'pyramid' &&
+            this.state.redealsUsed < Number(this.config.maxRedeals ?? 2)));
 
       const canClickStock =
         (stock.cards.length > 0 &&
@@ -152,6 +165,18 @@ export class GameEngine {
     if (!this.variant.canDrop(movingCards, toPile, this.state, this.config)) return null;
 
     this.saveSnapshot();
+
+    if (
+      this.variant.id === 'pyramid' &&
+      (toPile.type === 'pyramid' || toPile.type === 'waste')
+    ) {
+      const matchedCard = toPile.cards.pop();
+      fromPile.cards.splice(cardIndex);
+      this.state.piles.foundation.cards.push(...movingCards, matchedCard);
+      this.moves++;
+      return [movingCards[0].id, matchedCard.id];
+    }
+
     fromPile.cards.splice(cardIndex);
     toPile.cards.push(...movingCards);
 
@@ -201,7 +226,7 @@ export class GameEngine {
   }
 
   canAutoComplete() {
-    if (this.variant.isWon(this.state)) return false;
+    if (this.variant.isWon(this.state) || this.variant.id === 'pyramid') return false;
 
     const piles = Object.values(this.state.piles);
     const foundations = piles.filter(p => p.type === 'foundation');

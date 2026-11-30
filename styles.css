@@ -27,6 +27,21 @@ body {
   overflow-x: hidden;
 }
 
+.pyramid-board {
+  position: relative;
+  width: 100%;
+  height: calc(var(--card-height) * 4);
+  margin-top: 12px;
+}
+
+#board .pyramid-board .pile {
+  position: absolute;
+  width: var(--card-width);
+  height: var(--card-height);
+  border: none;
+  background: transparent;
+}
+
 #board {
   width: 100%;
   max-width: 1520px;
